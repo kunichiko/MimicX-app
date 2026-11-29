@@ -55,6 +55,8 @@
   "aboutAppDescription": "Mimic X アダプタを介して、スマートフォンをレトロ PC (X68000 / MSX等) のジョイスティックやキーボードとして使うための USB-MIDI コントローラアプリです。",
   "aboutVersion": "バージョン {version} ({build})",
   "aboutLicensesButton": "オープンソースライセンス",
+  "aboutCodeInputEncoding": "X68000 コード入力の文字コード",
+  "aboutCodeInputEncodingHint": "ライン入力モードや IME 入力バーで漢字・かなを送るときの文字コード。ASK68K 常駐中は JIS しか受け付けません。",
   "aboutDemoAdapters": "デモ用アダプタを表示",
   "aboutDemoAdaptersHint": "実機が無くても画面を試せるよう、仮想のアダプタを一覧に追加します。実機には何も送信しません。",
   "homeDemoBadge": "デモ",

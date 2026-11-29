@@ -35,4 +35,31 @@ class SjisEncoder {
     if (bytes.length == 2) return (bytes[0] << 8) | bytes[1];
     return null;
   }
+
+  /// SJIS の 16-bit 値 → JIS (ISO-2022-JP の 2 バイトを 16-bit に詰めたもの、
+  /// 例: 0x8ABF=漢 → 0x3441)。1 バイト SJIS (ASCII / 半角カナ) はそのまま返す。
+  /// 2 バイト SJIS として不正な値なら null。
+  static int? sjisToJis(int sjis) {
+    if (sjis <= 0xFF) return sjis;
+    var s1 = (sjis >> 8) & 0xFF;
+    final s2 = sjis & 0xFF;
+    if (s1 < 0x81 || s1 > 0xEF || (s1 > 0x9F && s1 < 0xE0)) return null;
+    if (s2 < 0x40 || s2 > 0xFC || s2 == 0x7F) return null;
+    if (s1 >= 0xE0) s1 -= 0x40;
+    var j1 = (s1 - 0x81) * 2 + 0x21;
+    final int j2;
+    if (s2 >= 0x9F) {
+      j1++;
+      j2 = s2 - 0x7E;
+    } else {
+      j2 = s2 - (s2 >= 0x80 ? 0x20 : 0x1F);
+    }
+    return (j1 << 8) | j2;
+  }
+
+  /// Unicode コードポイント → JIS の 16-bit 値。マップ不可なら null。
+  static int? encodeJis(int codepoint) {
+    final sjis = encode(codepoint);
+    return sjis == null ? null : sjisToJis(sjis);
+  }
 }

@@ -159,6 +159,8 @@
     }
   },
   "aboutLicensesButton": "Open source licenses",
+  "aboutCodeInputEncoding": "X68000 code input encoding",
+  "aboutCodeInputEncodingHint": "Encoding used to send kanji and kana from line input mode and the IME input bar. ASK68K only accepts JIS while it is resident.",
   "aboutDemoAdapters": "Show demo adapters",
   "aboutDemoAdaptersHint": "Adds virtual adapters to the device list so you can try the screens without hardware. Nothing is sent to a real device.",
   "homeDemoBadge": "DEMO",

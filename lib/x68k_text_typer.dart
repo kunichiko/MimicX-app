@@ -4,17 +4,49 @@
 // (日本語 IM がオンのとき自動で出る) の両方から使う。
 //
 // 文字 → スキャンコード変換は JIS 配列基準。大文字 (A-Z) や JIS の Shift 記号
-// (! " # 等) は SHIFT 修飾を自動付与する。ASCII 以外は SJIS にエンコードし、
+// (! " # 等) は SHIFT 修飾を自動付与する。ASCII 以外は JIS にエンコードし
+// (既定。about 画面で SJIS に変更可。CodeInputEncodingStore 参照)、
 // X68000 の「コード入力」モードで 4 桁の 16 進として打ち込む。
 // 送信前に LED トグル系 (かな/CAPS/ローマ字/コード入力/ひらがな/全角/INS) を
 // 観測中の状態に基づいてオフに戻し、押下中の可能性がある修飾キーを強制 release
 // する。これでクリーンな状態から打ち始める。
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'midi_service.dart';
 import 'sjis_encoder.dart';
 import 'x68k_shared_state.dart';
+
+/// コード入力モードで送る文字コード。
+enum CodeInputEncoding { jis, sjis }
+
+/// コード入力モードの文字コード設定 (端末ローカルに保存、about 画面で切り替え)。
+/// X68000 標準のコード入力は JIS / SJIS のどちらも受け付けるが、FEP の
+/// ASK68K が常駐していると JIS しか受け付けないため、既定は JIS。
+class CodeInputEncodingStore {
+  static const String _key = 'x68k_code_input_encoding';
+
+  static Future<CodeInputEncoding> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_key) == 'sjis'
+          ? CodeInputEncoding.sjis
+          : CodeInputEncoding.jis;
+    } catch (_) {
+      return CodeInputEncoding.jis;
+    }
+  }
+
+  static Future<void> save(CodeInputEncoding enc) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_key, enc.name);
+    } catch (_) {
+      // 保存失敗は致命的ではない
+    }
+  }
+}
 
 class X68kTextTyper {
   final MidiService midi;
@@ -118,7 +150,7 @@ class X68kTextTyper {
   static const Duration intraKeyDelay = Duration(milliseconds: 15);
   static const Duration interKeyDelay = Duration(milliseconds: 25);
 
-  /// [text] をタイプする。戻り値は (送信した文字数, SJIS にマップできず
+  /// [text] をタイプする。戻り値は (送信した文字数, JIS/SJIS にマップできず
   /// スキップした文字数)。[onProgress] は (処理済み, 全体) で時々呼ばれる。
   Future<({int sent, int skipped})> typeText(
     String text, {
@@ -130,6 +162,8 @@ class X68kTextTyper {
     // コード入力モードの状態を追跡 (toggle なので前回の状態を覚えておく)。
     // resetState が toggle 系をすべてオフにするので false スタートで OK。
     bool inCodeMode = false;
+    final useJis =
+        await CodeInputEncodingStore.load() == CodeInputEncoding.jis;
 
     Future<void> ensureCodeMode(bool desired) async {
       if (inCodeMode == desired) return;
@@ -154,20 +188,25 @@ class X68kTextTyper {
         await sendOneChar(asciiMapping.$1, asciiMapping.$2);
         sent++;
       } else {
-        // SJIS にエンコードしてコード入力モードで送る。
+        // JIS (または SJIS) にエンコードしてコード入力モードで送る。
         // 制御文字 (改行・タブ以外) はコード入力しても意味がないので送らない。
-        final sjis = (cp < 0x20 || cp == 0x7F) ? null : SjisEncoder.encode(cp);
-        if (sjis != null) {
+        final code = (cp < 0x20 || cp == 0x7F)
+            ? null
+            : (useJis
+                ? SjisEncoder.encodeJis(cp)
+                : SjisEncoder.encode(cp));
+        final codeName = useJis ? 'JIS' : 'SJIS';
+        if (code != null) {
           await ensureCodeMode(true);
           debugPrint('[Typer]   send[$i] "$raw"'
               ' U+${cp.toRadixString(16).padLeft(4, '0').toUpperCase()}'
-              ' → SJIS=0x${sjis.toRadixString(16).padLeft(4, '0').toUpperCase()}');
-          await _sendSjisHex(sjis);
+              ' → $codeName=0x${code.toRadixString(16).padLeft(4, '0').toUpperCase()}');
+          await _sendCodeHex(code);
           sent++;
         } else {
           debugPrint('[Typer]   skip[$i] "$raw"'
               ' U+${cp.toRadixString(16).padLeft(4, '0').toUpperCase()}'
-              ' (SJIS にマップなし)');
+              ' ($codeName にマップなし)');
           skipped++;
         }
       }
@@ -180,11 +219,11 @@ class X68kTextTyper {
     return (sent: sent, skipped: skipped);
   }
 
-  /// SJIS のコードを 4 桁 hex (16-bit 値 MSB から) として X68000 のキー入力で送る。
+  /// 文字コードを 4 桁 hex (16-bit 値 MSB から) として X68000 のキー入力で送る。
   /// コード入力モードに入っている前提。
-  Future<void> _sendSjisHex(int sjisCode) async {
+  Future<void> _sendCodeHex(int code) async {
     for (int shift = 12; shift >= 0; shift -= 4) {
-      final hex = (sjisCode >> shift) & 0x0F;
+      final hex = (code >> shift) & 0x0F;
       await sendOneChar(_hexDigitToScancode(hex), false);
       await Future.delayed(intraKeyDelay);
     }
