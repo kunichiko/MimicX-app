@@ -208,6 +208,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutLicensesButton => 'Open source licenses';
 
   @override
+  String get aboutCodeInputEncoding => 'X68000 code input encoding';
+
+  @override
+  String get aboutCodeInputEncodingHint =>
+      'Encoding used to send kanji and kana from line input mode and the IME input bar. ASK68K only accepts JIS while it is resident.';
+
+  @override
   String get aboutDemoAdapters => 'Show demo adapters';
 
   @override

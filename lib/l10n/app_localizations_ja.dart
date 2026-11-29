@@ -203,6 +203,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aboutLicensesButton => 'オープンソースライセンス';
 
   @override
+  String get aboutCodeInputEncoding => 'X68000 コード入力の文字コード';
+
+  @override
+  String get aboutCodeInputEncodingHint =>
+      'ライン入力モードや IME 入力バーで漢字・かなを送るときの文字コード。ASK68K 常駐中は JIS しか受け付けません。';
+
+  @override
   String get aboutDemoAdapters => 'デモ用アダプタを表示';
 
   @override

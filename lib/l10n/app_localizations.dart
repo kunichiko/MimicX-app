@@ -428,6 +428,18 @@ abstract class AppLocalizations {
   /// **'Open source licenses'**
   String get aboutLicensesButton;
 
+  /// No description provided for @aboutCodeInputEncoding.
+  ///
+  /// In en, this message translates to:
+  /// **'X68000 code input encoding'**
+  String get aboutCodeInputEncoding;
+
+  /// No description provided for @aboutCodeInputEncodingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Encoding used to send kanji and kana from line input mode and the IME input bar. ASK68K only accepts JIS while it is resident.'**
+  String get aboutCodeInputEncodingHint;
+
   /// No description provided for @aboutDemoAdapters.
   ///
   /// In en, this message translates to:
